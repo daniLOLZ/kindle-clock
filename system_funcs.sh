@@ -60,6 +60,8 @@ enable_wifi() {
   # fi
   TRYCNT=0
   export NOWIFI=0
+
+  log "Enabling Wifi"
   ### Wait for wifi to come up
   while ! is_wifi_on; do
     if [ ${TRYCNT} -gt 30 ]; then
@@ -94,6 +96,8 @@ enable_wifi() {
 }
 
 disable_wifi() {
+
+  log "Disabling Wifi"
   if [ "$DEBUG" = "1" ]; then
     return
   fi

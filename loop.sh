@@ -190,14 +190,21 @@ draw_weather() {
   eips -g $WEATHER_PATH_CROPPED -x $OUTER_PADDING -y 5
 }
 
-update_globals() {
+update_times() {
   HOUR=$(date "+%H")
   MINUTE=$(date "+%M")
-  BAT=$(cat "$BATTERY_CAPACITY")
-  TIME=$(date '+%H:%M')
   DATE=$(date '+%A %-d %B %Y')
   # Inefficient but who cares
   DATE=$(echo "$DATE" | sed -e "s/Monday/Lunedì/g" -e "s/Tuesday/Martedì/g" -e "s/Wednesday/Mercoledì/g" -e "s/Thursday/Giovedì/g" -e "s/Friday/Venerdì/g" -e "s/Saturday/Sabato/g" -e "s/Sunday/Domenica/g" -e "s/January/Gennaio/g" -e "s/February/Febbraio/g" -e "s/March/Marzo/g" -e "s/April/Aprile/g" -e "s/May/Maggio/g" -e "s/June/Giugno/g" -e "s/July/Luglio/g" -e "s/August/Agosto/g" -e "s/September/Settembre/g" -e "s/October/Ottobre/g" -e "s/November/Novembre/g" -e "s/December/Dicembre/g")
+}
+
+update_battery() {
+  BAT=$(cat "$BATTERY_CAPACITY")
+}
+
+update_globals() {
+  update_times
+  update_battery
 }
 
 draw_additional() {
@@ -240,34 +247,32 @@ set_time() {
 }
 
 main() {
-  log "Top of loop (awake!)."
-
+  # Draw that update is in progress
   draw_updating_text
 
-  log "Enabling Wifi"
-  enable_wifi
-
-  if is_wifi_on; then
-    log "Fetching hourly data"
-    log "Setting time..."
-    RC=set_time
-    log "Time set. ($RC)"
-
-    update_tasks
-    update_weather
+  ## Wakeup
+  if ! is_wifi_on; then
+    enable_wifi
   fi
 
-  # Keep WiFi up as little as possible
-  log "Disabling Wifi"
-  disable_wifi
+  ## Update values
+  if is_wifi_on; then
+    log "Setting time..."
+    set_time
+    log "Fetching hourly data"
+    update_tasks
+    update_weather
 
+    # Keep WiFi up as little as possible
+    disable_wifi
+  fi
   update_globals
 
-  # Draw
+  ## Draw updated data
   clear_screen
   draw_hourly
 
-  # Set next wakeup
+  ## Set next wakeup time
   sleep_until_next_draw
 }
 

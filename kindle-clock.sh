@@ -42,8 +42,9 @@ loop_counter=0
 while true; do
 
   if [ "$DEBUG" = "0" ]; then
-    # How can it fetch new code with the wifi off.........
-    # Activate wifi
+    if ! is_wifi_on; then
+      enable_wifi
+    fi
     fetch_code
   fi
 
