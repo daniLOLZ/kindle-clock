@@ -81,94 +81,80 @@ update_tasks() {
   log "Tasks updated."
 }
 
+draw_task() {
+  current_position=$1
+  current_column=$((current_position % COLUMNS))
+  current_row=$((current_position / COLUMNS))
+
+  # Calculate task variables
+
+  ## Indices to get the data for the current task from the TASKS_str string
+  ## These are 1-indexed because sed starts counting with 1, smh
+  current_task_title_index=$((current_position * 3 + 1))
+  current_priority_line_index=$((current_task_title_index + 1))
+  current_subtask_line_index=$((current_task_title_index + 2))
+
+  text=$(echo "$TASKS_str" | sed -n "${current_task_title_index} p")
+  priority=$(echo "$TASKS_str" | sed -n "${current_priority_line_index} p")
+  subtasks_count=$(echo "$TASKS_str" | sed -n "${current_subtask_line_index} p")
+
+  ## Limits for the current task text
+  text_X_start=$((GRID_X_START + THIN_THICKNESS + current_column * COLUMN_WIDTH + PRIORITY_WIDTH + BOX_X_OFFSET))
+  text_X_end=$(((COLUMNS - current_column - 1) * COLUMN_WIDTH + GRID_X_START + THIN_THICKNESS + PRIORITY_WIDTH + BOX_X_OFFSET))
+  text_Y_start=$((GRID_Y_START + THIN_THICKNESS + BOX_Y_OFFSET + current_row * ROW_HEIGHT))
+  text_Y_end=$(((ROWS - current_row - 1) * ROW_HEIGHT + (SCREEN_HEIGHT - GRID_Y_END) + LINE_WHITESPACE / 2))
+  pl_start=$((text_X_start - PRIORITY_WIDTH))
+  pl_end=$((SCREEN_WIDTH - text_X_end))
+
+  ## Add checkerboard pattern
+  if [ "$(((current_column + current_row) % 2))" -eq 0 ]; then
+    color_bg="GRAYD"
+  else
+    color_bg="WHITE"
+  fi
+
+  draw_rect --background_color "$color_bg" --top $((text_Y_start - BOX_Y_OFFSET / 2)) --left $pl_start --width $((COLUMN_WIDTH - LINE_WHITESPACE)) --height $((ROW_HEIGHT - LINE_WHITESPACE))
+  draw_text "$text" --size 10 --top $text_Y_start --bottom $text_Y_end --left $text_X_start --right $text_X_end --outline --multiline --center_h
+
+  # Add priority lines
+  priority_inc=1
+  cur_priority_line_top=$((text_Y_start - BOX_Y_OFFSET / 2 + PL_MARGIN))
+  cur_priority_line_height=$((ROW_HEIGHT - LINE_WHITESPACE - 2 * PL_MARGIN))
+  while [ "$priority_inc" -lt "$priority" ]; do
+
+    draw_rect --background_color BLACK --top $cur_priority_line_top --left $((pl_start + PL_SEPARATION * (priority_inc - 1))) --width $THIN_THICKNESS --height $cur_priority_line_height
+    draw_rect --background_color BLACK --top $cur_priority_line_top --left $((pl_end + PL_SEPARATION * (4 - priority_inc - 1))) --width $THIN_THICKNESS --height $cur_priority_line_height
+
+    priority_inc=$((priority_inc + 1))
+    cur_priority_line_top=$((cur_priority_line_top + PL_SHRINKING))
+    cur_priority_line_height=$((cur_priority_line_height - 2 * PL_SHRINKING))
+
+  done
+
+  # Add subtask count (inactive for now)
+  if [ "$subtasks_count" -gt 0 ]; then
+    draw_text "+$subtasks_count" --size 6 --top $((text_Y_start + ROW_HEIGHT - 31)) --bottom $text_Y_end --left $((text_X_start + COLUMN_WIDTH - 40)) --right $((text_X_end - PRIORITY_WIDTH)) --invert --multiline --background_color "$color_bg"
+  fi
+}
+
 draw_tasks() {
-  COL_cur=0
-  ROW_cur=0
-  position_cur=0
+  current_position=0
 
   # Edge separation lines (clear band + line in one call), drawn before the
   # grid so the widened clear band does not erase grid content
-  draw_line --background_color BLACK --top $GRID_Y_START --left $GRID_X_START --width $THIN_THICKNESS --height $((GRID_Y_END - GRID_Y_START)) --clear-margin $GRID_X_START
-  draw_line --background_color BLACK --top $GRID_Y_START --left $((GRID_X_END - THIN_THICKNESS)) --width $THIN_THICKNESS --height $((GRID_Y_END - GRID_Y_START)) --clear-margin $((SCREEN_WIDTH - GRID_X_END))
+  draw_rect --background_color BLACK --top $GRID_Y_START --left $GRID_X_START --width $THIN_THICKNESS --height $((GRID_Y_END - GRID_Y_START)) --clear-margin $GRID_X_START
+  draw_rect --background_color BLACK --top $GRID_Y_START --left $((GRID_X_END - THIN_THICKNESS)) --width $THIN_THICKNESS --height $((GRID_Y_END - GRID_Y_START)) --clear-margin $((SCREEN_WIDTH - GRID_X_END))
 
-  # while [ "$ROW_cur" -lt "$ROWS" ]; do
-  while [ "$position_cur" -lt "$num_tasks" ]; do
-    if [ "$position_cur" -ge "$MAX_TASKS" ]; then
-      break
-    fi
-    # Indices to get the data for the current task from the TASKS_str string
-    # These are 1-indexed because sed starts counting with 1, smh
-    task_line_cur=$((position_cur * 3 + 1))
-    priority_line_cur=$((task_line_cur + 1))
-    subtask_line_cur=$((task_line_cur + 2))
-
-    TEXT_cur=$(echo "$TASKS_str" | sed -n "${task_line_cur} p")
-    PRIORITY_cur=$(echo "$TASKS_str" | sed -n "${priority_line_cur} p")
-    subtasks_cur=$(echo "$TASKS_str" | sed -n "${subtask_line_cur} p")
-
-    # Limits for the current task text
-    X_cur=$((GRID_X_START + THIN_THICKNESS + COL_cur * COLUMN_WIDTH + PRIORITY_WIDTH + BOX_X_OFFSET))
-    Y_cur=$((GRID_Y_START + THIN_THICKNESS + BOX_Y_OFFSET + ROW_cur * ROW_HEIGHT))
-    right_margin=$(((COLUMNS - COL_cur - 1) * COLUMN_WIDTH + GRID_X_START + THIN_THICKNESS + PRIORITY_WIDTH + BOX_X_OFFSET))
-    bottom_margin=$(((ROWS - ROW_cur - 1) * ROW_HEIGHT + (SCREEN_HEIGHT - GRID_Y_END) + LINE_WHITESPACE / 2))
-    color_bg="WHITE"
-    marginalized_groups=$((X_cur - PRIORITY_WIDTH))
-
-    # Add checkerboard pattern
-    if [ "$(((COL_cur + ROW_cur) % 2))" -eq 0 ]; then
-      color_bg="GRAYD"
-    fi
-    draw_line --background_color "$color_bg" --top $((Y_cur - BOX_Y_OFFSET / 2)) --left $marginalized_groups --width $((COLUMN_WIDTH - LINE_WHITESPACE)) --height $((ROW_HEIGHT - LINE_WHITESPACE))
-    draw_text "$TEXT_cur" --size 10 --top $Y_cur --bottom $bottom_margin --left $X_cur --right $right_margin --outline --multiline --center_h
-
-    # Add subtask count
-    if [ "$subtasks_cur" -gt 0 ]; then
-      subtasks_present=true
-    else
-      subtasks_present=false
-    fi
-
-    # Add priority lines
-    priority_inc=1
-    while [ "$priority_inc" -lt "$PRIORITY_cur" ]; do
-
-      cur_priority_line_top=$((Y_cur - BOX_Y_OFFSET / 2 + PL_MARGIN + PL_SHRINKING * (priority_inc - 1)))
-      cur_priority_line_height=$((ROW_HEIGHT - LINE_WHITESPACE - 2 * PL_MARGIN - 2 * PL_SHRINKING * (priority_inc - 1)))
-      draw_line --background_color BLACK --top $cur_priority_line_top --left $((marginalized_groups + PL_SEPARATION * (priority_inc - 1))) --width $THIN_THICKNESS --height $cur_priority_line_height
-      draw_line --background_color BLACK --top $cur_priority_line_top --left $((SCREEN_WIDTH - right_margin + PL_SEPARATION * (4 - priority_inc - 1))) --width $THIN_THICKNESS --height $cur_priority_line_height
-      priority_inc=$((priority_inc + 1))
-    done
-
-    if $subtasks_present; then
-      draw_text "+$subtasks_cur" --size 6 --top $((Y_cur + ROW_HEIGHT - 31)) --bottom $bottom_margin --left $((X_cur + COLUMN_WIDTH - 40)) --right $((right_margin - PRIORITY_WIDTH)) --invert --multiline --background_color "$color_bg"
-    fi
-
-    COL_cur=$((COL_cur + 1))
-    if [ "$COL_cur" -ge "$COLUMNS" ]; then
-      COL_cur="0"
-      ROW_cur=$((ROW_cur + 1))
-    fi
-    # Current task being dealt with, 0 to MAX_TASKS-1
-    position_cur=$((COL_cur + ROW_cur * COLUMNS))
+  while [ "$current_position" -lt "$num_tasks" ] && [ "$current_position" -lt "$MAX_TASKS" ]; do
+    draw_task "$current_position"
+    current_position=$((current_position + 1))
   done
 
-  ## Make separation lines
-
-  # Inbetween
-  # Disabled because with the priority lines it's  bit too much clutter
-  # COL_cur=0
-  # while [ "$COL_cur" -lt "$COLUMNS" ]; do
-  #   line_y_cur=$((($GRID_X_END - $GRID_X_START) * $COL_cur / $COLUMNS + $GRID_X_START))
-  #   draw -k top=$GRID_Y_START,left=$(($line_y_cur - $LINE_WHITESPACE / 2)),width=$LINE_WHITESPACE,height=$(($GRID_Y_END - $GRID_Y_START))
-  #   draw -B BLACK -k top=$GRID_Y_START,left=$(($line_y_cur - $THIN_THICKNESS / 2)),width=$THIN_THICKNESS,height=$(($GRID_Y_END - $GRID_Y_START))
-  #   COL_cur=$(($COL_cur + 1))
-  # done
-
   # Horizontal lines
-  draw_line --background_color BLACK --top $GRID_Y_START --left $GRID_X_START --width $((SCREEN_WIDTH - 2 * GRID_X_START)) --height $THIN_THICKNESS
-  draw_line --background_color BLACK --top $GRID_Y_END --left $GRID_X_START --width $((SCREEN_WIDTH - 2 * GRID_X_START)) --height $THIN_THICKNESS
+  draw_rect --background_color BLACK --top $GRID_Y_START --left $GRID_X_START --width $((SCREEN_WIDTH - 2 * GRID_X_START)) --height $THIN_THICKNESS
+  draw_rect --background_color BLACK --top $GRID_Y_END --left $GRID_X_START --width $((SCREEN_WIDTH - 2 * GRID_X_START)) --height $THIN_THICKNESS
   # Clear space after the grid
-  draw_line --top $((GRID_Y_END + THIN_THICKNESS)) --left $GRID_X_START --width $((SCREEN_WIDTH - 2 * GRID_X_START)) --height $((SCREEN_HEIGHT - GRID_Y_END - THIN_THICKNESS))
+  draw_rect --top $((GRID_Y_END + THIN_THICKNESS)) --left $GRID_X_START --width $((SCREEN_WIDTH - 2 * GRID_X_START)) --height $((SCREEN_HEIGHT - GRID_Y_END - THIN_THICKNESS))
 
 }
 

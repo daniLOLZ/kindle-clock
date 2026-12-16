@@ -118,7 +118,7 @@ draw_text() {
   _draw "$@" -t "$_spec" "$_text"
 }
 
-draw_line() {
+draw_rect() {
   _top=""
   _left=""
   _width=""
