@@ -241,7 +241,6 @@ set_time() {
 
 main() {
   log "Top of loop (awake!)."
-  log "Battery before update: V: $(cat $BATTERY_VOLTAGE), mAH: $(cat $BATTERY_MAH), %: $(cat $BATTERY_CAPACITY)"
 
   draw_updating_text
 
@@ -267,8 +266,6 @@ main() {
   # Draw
   clear_screen
   draw_hourly
-
-  log "Battery after: V: $(cat $BATTERY_VOLTAGE), mAH: $(cat $BATTERY_MAH), %: $(cat $BATTERY_CAPACITY)"
 
   # Set next wakeup
   sleep_until_next_draw
