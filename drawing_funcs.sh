@@ -18,3 +18,11 @@ flush_buffer() {
   ### update framebuffer
   $FBINK -w -s
 }
+
+draw() {
+  $FBINK -b "$@"
+}
+
+draw_text() {
+  draw "$@"
+}

@@ -113,8 +113,8 @@ draw_tasks() {
     if [ "$(((COL_cur + ROW_cur) % 2))" -eq 0 ]; then
       color_bg="GRAYD"
     fi
-    $FBINK -b -B $color_bg -k top=$((Y_cur - BOX_Y_OFFSET / 2)),left=$marginalized_groups,width=$((COLUMN_WIDTH - LINE_WHITESPACE)),height=$((ROW_HEIGHT - LINE_WHITESPACE))
-    $FBINK -b -O -m -M -t $FONT2,size=10,top=$Y_cur,bottom=$bottom_margin,left=$X_cur,right=$right_margin "$TEXT_cur"
+    draw -B $color_bg -k top=$((Y_cur - BOX_Y_OFFSET / 2)),left=$marginalized_groups,width=$((COLUMN_WIDTH - LINE_WHITESPACE)),height=$((ROW_HEIGHT - LINE_WHITESPACE))
+    draw -O -m -M -t $FONT2,size=10,top=$Y_cur,bottom=$bottom_margin,left=$X_cur,right=$right_margin "$TEXT_cur"
 
     # Add subtask count
     if [ "$subtasks_cur" -gt 0 ]; then
@@ -129,13 +129,13 @@ draw_tasks() {
 
       cur_priority_line_top=$((Y_cur - BOX_Y_OFFSET / 2 + PL_MARGIN + PL_SHRINKING * (priority_inc - 1)))
       cur_priority_line_height=$((ROW_HEIGHT - LINE_WHITESPACE - 2 * PL_MARGIN - 2 * PL_SHRINKING * (priority_inc - 1)))
-      $FBINK -b -B BLACK -k top=$cur_priority_line_top,left=$((marginalized_groups + PL_SEPARATION * (priority_inc - 1))),width=$THIN_THICKNESS,height=$cur_priority_line_height
-      $FBINK -b -B BLACK -k top=$cur_priority_line_top,left=$((SCREEN_WIDTH - right_margin + PL_SEPARATION * (4 - priority_inc - 1))),width=$THIN_THICKNESS,height=$cur_priority_line_height
+      draw -B BLACK -k top=$cur_priority_line_top,left=$((marginalized_groups + PL_SEPARATION * (priority_inc - 1))),width=$THIN_THICKNESS,height=$cur_priority_line_height
+      draw -B BLACK -k top=$cur_priority_line_top,left=$((SCREEN_WIDTH - right_margin + PL_SEPARATION * (4 - priority_inc - 1))),width=$THIN_THICKNESS,height=$cur_priority_line_height
       priority_inc=$((priority_inc + 1))
     done
 
     if $subtasks_present; then
-      $FBINK -b -p -m -B color_bg -t FONT2,size=6,top=$((Y_cur + ROW_HEIGHT - 31)),bottom=$bottom_margin,left=$((X_cur + COLUMN_WIDTH - 40)),right=$((right_margin - PRIORITY_WIDTH)) "+subtasks_cur"
+      draw -p -m -B color_bg -t $FONT2,size=6,top=$((Y_cur + ROW_HEIGHT - 31)),bottom=$bottom_margin,left=$((X_cur + COLUMN_WIDTH - 40)),right=$((right_margin - PRIORITY_WIDTH)) "+subtasks_cur"
     fi
 
     COL_cur=$((COL_cur + 1))
@@ -149,28 +149,28 @@ draw_tasks() {
 
   ## Make separation lines
   # First
-  $FBINK -b -k top="GRID_Y_START",left=$((0)),width=$((GRID_X_START + THIN_THICKNESS)),height=$((GRID_Y_END - GRID_Y_START))
-  $FBINK -b -B BLACK -k top="GRID_Y_START",left=$GRID_X_START,width=$THIN_THICKNESS,height=$((GRID_Y_END - GRID_Y_START))
+  draw -k top="GRID_Y_START",left=$((0)),width=$((GRID_X_START + THIN_THICKNESS)),height=$((GRID_Y_END - GRID_Y_START))
+  draw -B BLACK -k top="GRID_Y_START",left=$GRID_X_START,width=$THIN_THICKNESS,height=$((GRID_Y_END - GRID_Y_START))
 
   # Inbetween
   # Disabled because with the priority lines it's  bit too much clutter
   # COL_cur=0
   # while [ "$COL_cur" -lt "$COLUMNS" ]; do
   #   line_y_cur=$((($GRID_X_END - $GRID_X_START) * $COL_cur / $COLUMNS + $GRID_X_START))
-  #   $FBINK -b -k top=$GRID_Y_START,left=$(($line_y_cur - $LINE_WHITESPACE / 2)),width=$LINE_WHITESPACE,height=$(($GRID_Y_END - $GRID_Y_START))
-  #   $FBINK -b -B BLACK -k top=$GRID_Y_START,left=$(($line_y_cur - $THIN_THICKNESS / 2)),width=$THIN_THICKNESS,height=$(($GRID_Y_END - $GRID_Y_START))
+  #   draw -k top=$GRID_Y_START,left=$(($line_y_cur - $LINE_WHITESPACE / 2)),width=$LINE_WHITESPACE,height=$(($GRID_Y_END - $GRID_Y_START))
+  #   draw -B BLACK -k top=$GRID_Y_START,left=$(($line_y_cur - $THIN_THICKNESS / 2)),width=$THIN_THICKNESS,height=$(($GRID_Y_END - $GRID_Y_START))
   #   COL_cur=$(($COL_cur + 1))
   # done
 
   # Last
-  $FBINK -b -k top="$GRID_Y_START",left=$((GRID_X_END - THIN_THICKNESS)),width=$((SCREEN_WIDTH - GRID_X_END - THIN_THICKNESS)),height=$((GRID_Y_END - GRID_Y_START))
-  $FBINK -b -B BLACK -k top="$GRID_Y_START",left=$((GRID_X_END - THIN_THICKNESS)),width=$THIN_THICKNESS,height=$((GRID_Y_END - GRID_Y_START))
+  draw -k top="$GRID_Y_START",left=$((GRID_X_END - THIN_THICKNESS)),width=$((SCREEN_WIDTH - GRID_X_END - THIN_THICKNESS)),height=$((GRID_Y_END - GRID_Y_START))
+  draw -B BLACK -k top="$GRID_Y_START",left=$((GRID_X_END - THIN_THICKNESS)),width=$THIN_THICKNESS,height=$((GRID_Y_END - GRID_Y_START))
 
   # Horizontal lines
-  $FBINK -b -B BLACK -k top="$GRID_Y_START",left=$GRID_X_START,width=$((SCREEN_WIDTH - 2 * GRID_X_START)),height=$THIN_THICKNESS
-  $FBINK -b -B BLACK -k top="$GRID_Y_END",left=$GRID_X_START,width=$((SCREEN_WIDTH - 2 * GRID_X_START)),height=$THIN_THICKNESS
+  draw -B BLACK -k top="$GRID_Y_START",left=$GRID_X_START,width=$((SCREEN_WIDTH - 2 * GRID_X_START)),height=$THIN_THICKNESS
+  draw -B BLACK -k top="$GRID_Y_END",left=$GRID_X_START,width=$((SCREEN_WIDTH - 2 * GRID_X_START)),height=$THIN_THICKNESS
   # Clear space after the grid
-  $FBINK -b -k top=$((GRID_Y_END + THIN_THICKNESS)),left=$GRID_X_START,width=$((SCREEN_WIDTH - 2 * GRID_X_START)),height=$((SCREEN_HEIGHT - GRID_Y_END - THIN_THICKNESS))
+  draw -k top=$((GRID_Y_END + THIN_THICKNESS)),left=$GRID_X_START,width=$((SCREEN_WIDTH - 2 * GRID_X_START)),height=$((SCREEN_HEIGHT - GRID_Y_END - THIN_THICKNESS))
 
 }
 
@@ -210,16 +210,16 @@ update_globals() {
 draw_additional() {
   ## Adjusted coordinates according to display resolution. This is for PW2.
 
-  # $FBINK -b -k top=55,left=340,width=260,height=200
+  # draw -k top=55,left=340,width=260,height=200
   # Draw battery
-  $FBINK -b -O -t $FONT2,size=12,top=720,bottom=0,left=455,right=0 "$BAT%"
+  draw -O -t $FONT2,size=12,top=720,bottom=0,left=455,right=0 "$BAT%"
 
   # Draw update hour
-  $FBINK -b -O -t $FONT,size=8,top=750,bottom=0,left=455,right=0 "$HOUR:$MINUTE"
+  draw -O -t $FONT,size=8,top=750,bottom=0,left=455,right=0 "$HOUR:$MINUTE"
 
   # Draw no wifi notice
   if [ "$NOWIFI" = "1" ]; then
-    $FBINK -b -t $FONT2,size=12,top=10,bottom=0,left=10,right=0 "No Wifi!"
+    draw -t $FONT2,size=12,top=10,bottom=0,left=10,right=0 "No Wifi!"
   fi
 
   # Draw a friend
@@ -239,7 +239,7 @@ draw_hourly() {
 }
 
 draw_updating_text() {
-  $FBINK -b -t $FONT2,size=16,top=10 "Updating..."
+  draw -t $FONT2,size=16,top=10 "Updating..."
   flush_buffer
 }
 set_time() {
