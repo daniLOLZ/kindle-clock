@@ -243,7 +243,7 @@ draw_updating_text() {
   flush_buffer
 }
 set_time() {
-  return "$(ntpdate -s it.pool.ntp.org)"
+  ntpdate -s it.pool.ntp.org
 }
 
 main() {
