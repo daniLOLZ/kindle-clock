@@ -37,14 +37,21 @@ log "Starting setup..."
 sh setup.sh -d "$DEBUG"
 log "Finished setup"
 
+loop_counter=0
+
 while true; do
 
   if [ "$DEBUG" = "0" ]; then
     # How can it fetch new code with the wifi off.........
+    # Activate wifi
     fetch_code
   fi
 
+  log "Starting loop $loop_counter..."
   sh loop.sh -d "$DEBUG"
+  log "Finished loop $loop_counter"
+
+  loop_counter=$((loop_counter + 1))
 
   if [ "$DEBUG" = "1" ]; then
     log "Exited (DEBUG)."
