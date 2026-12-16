@@ -86,6 +86,11 @@ draw_tasks() {
   ROW_cur=0
   position_cur=0
 
+  # Edge separation lines (clear band + line in one call), drawn before the
+  # grid so the widened clear band does not erase grid content
+  draw_line --background_color BLACK --top $GRID_Y_START --left $GRID_X_START --width $THIN_THICKNESS --height $((GRID_Y_END - GRID_Y_START)) --clear-margin $GRID_X_START
+  draw_line --background_color BLACK --top $GRID_Y_START --left $((GRID_X_END - THIN_THICKNESS)) --width $THIN_THICKNESS --height $((GRID_Y_END - GRID_Y_START)) --clear-margin $((SCREEN_WIDTH - GRID_X_END))
+
   # while [ "$ROW_cur" -lt "$ROWS" ]; do
   while [ "$position_cur" -lt "$num_tasks" ]; do
     if [ "$position_cur" -ge "$MAX_TASKS" ]; then
@@ -113,8 +118,8 @@ draw_tasks() {
     if [ "$(((COL_cur + ROW_cur) % 2))" -eq 0 ]; then
       color_bg="GRAYD"
     fi
-    draw -B $color_bg -k top=$((Y_cur - BOX_Y_OFFSET / 2)),left=$marginalized_groups,width=$((COLUMN_WIDTH - LINE_WHITESPACE)),height=$((ROW_HEIGHT - LINE_WHITESPACE))
-    draw -O -m -M -t $FONT2,size=10,top=$Y_cur,bottom=$bottom_margin,left=$X_cur,right=$right_margin "$TEXT_cur"
+    draw_line --background_color "$color_bg" --top $((Y_cur - BOX_Y_OFFSET / 2)) --left $marginalized_groups --width $((COLUMN_WIDTH - LINE_WHITESPACE)) --height $((ROW_HEIGHT - LINE_WHITESPACE))
+    draw_text "$TEXT_cur" --size 10 --top $Y_cur --bottom $bottom_margin --left $X_cur --right $right_margin --outline --multiline --center_h
 
     # Add subtask count
     if [ "$subtasks_cur" -gt 0 ]; then
@@ -129,13 +134,13 @@ draw_tasks() {
 
       cur_priority_line_top=$((Y_cur - BOX_Y_OFFSET / 2 + PL_MARGIN + PL_SHRINKING * (priority_inc - 1)))
       cur_priority_line_height=$((ROW_HEIGHT - LINE_WHITESPACE - 2 * PL_MARGIN - 2 * PL_SHRINKING * (priority_inc - 1)))
-      draw -B BLACK -k top=$cur_priority_line_top,left=$((marginalized_groups + PL_SEPARATION * (priority_inc - 1))),width=$THIN_THICKNESS,height=$cur_priority_line_height
-      draw -B BLACK -k top=$cur_priority_line_top,left=$((SCREEN_WIDTH - right_margin + PL_SEPARATION * (4 - priority_inc - 1))),width=$THIN_THICKNESS,height=$cur_priority_line_height
+      draw_line --background_color BLACK --top $cur_priority_line_top --left $((marginalized_groups + PL_SEPARATION * (priority_inc - 1))) --width $THIN_THICKNESS --height $cur_priority_line_height
+      draw_line --background_color BLACK --top $cur_priority_line_top --left $((SCREEN_WIDTH - right_margin + PL_SEPARATION * (4 - priority_inc - 1))) --width $THIN_THICKNESS --height $cur_priority_line_height
       priority_inc=$((priority_inc + 1))
     done
 
     if $subtasks_present; then
-      draw -p -m -B color_bg -t $FONT2,size=6,top=$((Y_cur + ROW_HEIGHT - 31)),bottom=$bottom_margin,left=$((X_cur + COLUMN_WIDTH - 40)),right=$((right_margin - PRIORITY_WIDTH)) "+subtasks_cur"
+      draw_text "+$subtasks_cur" --size 6 --top $((Y_cur + ROW_HEIGHT - 31)) --bottom $bottom_margin --left $((X_cur + COLUMN_WIDTH - 40)) --right $((right_margin - PRIORITY_WIDTH)) --invert --multiline --background_color "$color_bg"
     fi
 
     COL_cur=$((COL_cur + 1))
@@ -148,9 +153,6 @@ draw_tasks() {
   done
 
   ## Make separation lines
-  # First
-  draw -k top="GRID_Y_START",left=$((0)),width=$((GRID_X_START + THIN_THICKNESS)),height=$((GRID_Y_END - GRID_Y_START))
-  draw -B BLACK -k top="GRID_Y_START",left=$GRID_X_START,width=$THIN_THICKNESS,height=$((GRID_Y_END - GRID_Y_START))
 
   # Inbetween
   # Disabled because with the priority lines it's  bit too much clutter
@@ -162,15 +164,11 @@ draw_tasks() {
   #   COL_cur=$(($COL_cur + 1))
   # done
 
-  # Last
-  draw -k top="$GRID_Y_START",left=$((GRID_X_END - THIN_THICKNESS)),width=$((SCREEN_WIDTH - GRID_X_END - THIN_THICKNESS)),height=$((GRID_Y_END - GRID_Y_START))
-  draw -B BLACK -k top="$GRID_Y_START",left=$((GRID_X_END - THIN_THICKNESS)),width=$THIN_THICKNESS,height=$((GRID_Y_END - GRID_Y_START))
-
   # Horizontal lines
-  draw -B BLACK -k top="$GRID_Y_START",left=$GRID_X_START,width=$((SCREEN_WIDTH - 2 * GRID_X_START)),height=$THIN_THICKNESS
-  draw -B BLACK -k top="$GRID_Y_END",left=$GRID_X_START,width=$((SCREEN_WIDTH - 2 * GRID_X_START)),height=$THIN_THICKNESS
+  draw_line --background_color BLACK --top $GRID_Y_START --left $GRID_X_START --width $((SCREEN_WIDTH - 2 * GRID_X_START)) --height $THIN_THICKNESS
+  draw_line --background_color BLACK --top $GRID_Y_END --left $GRID_X_START --width $((SCREEN_WIDTH - 2 * GRID_X_START)) --height $THIN_THICKNESS
   # Clear space after the grid
-  draw -k top=$((GRID_Y_END + THIN_THICKNESS)),left=$GRID_X_START,width=$((SCREEN_WIDTH - 2 * GRID_X_START)),height=$((SCREEN_HEIGHT - GRID_Y_END - THIN_THICKNESS))
+  draw_line --top $((GRID_Y_END + THIN_THICKNESS)) --left $GRID_X_START --width $((SCREEN_WIDTH - 2 * GRID_X_START)) --height $((SCREEN_HEIGHT - GRID_Y_END - THIN_THICKNESS))
 
 }
 
@@ -187,7 +185,7 @@ update_weather() {
 }
 
 draw_weather() {
-  eips -g $WEATHER_PATH_CROPPED -x $OUTER_PADDING -y 5
+  draw_image --path "$WEATHER_PATH_CROPPED" --x $OUTER_PADDING --y 5
 }
 
 update_times() {
@@ -210,20 +208,19 @@ update_globals() {
 draw_additional() {
   ## Adjusted coordinates according to display resolution. This is for PW2.
 
-  # draw -k top=55,left=340,width=260,height=200
   # Draw battery
-  draw -O -t $FONT2,size=12,top=720,bottom=0,left=455,right=0 "$BAT%"
+  draw_text "$BAT%" --size 12 --top 720 --bottom 0 --left 455 --right 0 --outline
 
   # Draw update hour
-  draw -O -t $FONT,size=8,top=750,bottom=0,left=455,right=0 "$HOUR:$MINUTE"
+  draw_text "$HOUR:$MINUTE" --font "$FONT" --size 8 --top 750 --bottom 0 --left 455 --right 0 --outline
 
   # Draw no wifi notice
   if [ "$NOWIFI" = "1" ]; then
-    draw -t $FONT2,size=12,top=10,bottom=0,left=10,right=0 "No Wifi!"
+    draw_text "No Wifi!" --size 12 --top 10 --bottom 0 --left 10 --right 0
   fi
 
   # Draw a friend
-  eips -g $FRIEND_PATH -x 510 -y 715
+  draw_image --path "$FRIEND_PATH" --x 510 --y 715
 }
 
 draw_hourly() {
@@ -239,7 +236,7 @@ draw_hourly() {
 }
 
 draw_updating_text() {
-  draw -t $FONT2,size=16,top=10 "Updating..."
+  draw_text "Updating..." --size 16 --top 10
   flush_buffer
 }
 set_time() {
