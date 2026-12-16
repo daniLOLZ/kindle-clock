@@ -7,8 +7,8 @@
 CITY="$(jq '.city' $PREFERENCES_FILE)"
 
 # Constants for drawing
-SCREEN_WIDTH="$(jq '.screen_width' $PREFERENCES_FILE)"
-SCREEN_HEIGHT="$(jq '.screen_height' $PREFERENCES_FILE)"
+SCREEN_WIDTH="$(screen_width)"
+SCREEN_HEIGHT="$(screen_height)"
 COLUMNS="$(jq '.columns' $PREFERENCES_FILE)"
 ROWS="$(jq '.rows' $PREFERENCES_FILE)"
 MAX_TASKS=$((COLUMNS * ROWS - 1))
