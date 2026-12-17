@@ -114,7 +114,7 @@ draw_task() {
   fi
 
   draw_rect --background_color "$color_bg" --top $((text_Y_start - BOX_Y_OFFSET / 2)) --left $pl_start --width $((COLUMN_WIDTH - LINE_WHITESPACE)) --height $((ROW_HEIGHT - LINE_WHITESPACE))
-  draw_text "$text" --size 10 --top $text_Y_start --bottom $text_Y_end --left $text_X_start --right $text_X_end --outline --multiline --center_h
+  draw_text "$text" --size 10 --top $text_Y_start --bottom $text_Y_end --left $text_X_start --right $text_X_end --outline --center_h --center_v
 
   # Add priority lines
   priority_inc=1
@@ -133,7 +133,7 @@ draw_task() {
 
   # Add subtask count (inactive for now)
   if [ "$subtasks_count" -gt 0 ]; then
-    draw_text "+$subtasks_count" --size 6 --top $((text_Y_start + ROW_HEIGHT - 31)) --bottom $text_Y_end --left $((text_X_start + COLUMN_WIDTH - 40)) --right $((text_X_end - PRIORITY_WIDTH)) --invert --multiline --background_color "$color_bg"
+    draw_text "+$subtasks_count" --size 6 --top $((text_Y_start + ROW_HEIGHT - 31)) --bottom $text_Y_end --left $((text_X_start + COLUMN_WIDTH - 40)) --right $((text_X_end - PRIORITY_WIDTH)) --invert --center_h --background_color "$color_bg"
   fi
 }
 
@@ -207,13 +207,12 @@ draw_additional() {
 
   # Draw no wifi notice
   if [ "$NOWIFI" = "1" ]; then
-    draw_text "No Wifi!" --size 12 --top $OUTER_PADDING --bottom 0 --left $OUTER_PADDING --right 0
+    draw_text "No Wifi!" --size 20 --top $OUTER_PADDING --bottom 0 --left $OUTER_PADDING --right $OUTER_PADDING --center_h
   fi
 
   # Draw a friend
   friend_height=$($CONVERT "$FRIEND_PATH" -format "%h" info: 2>/dev/null)
   [ -n "$friend_height" ] || friend_height=0
-  echo $friend_height $tile_box_height 1>&2
   draw_image --path "$FRIEND_PATH" --x $((tile_box_left + (COLUMN_WIDTH - LINE_WHITESPACE) / 2)) --y $((tile_box_top + (tile_box_height - friend_height) / 2))
 }
 
@@ -230,7 +229,7 @@ draw_hourly() {
 }
 
 draw_updating_text() {
-  draw_text "Updating..." --size 16 --top 10
+  draw_text "Updating..." --size 16 --top 10 --bottom 0 --left 0 --right 0 --center_h
   flush_buffer
 }
 set_time() {

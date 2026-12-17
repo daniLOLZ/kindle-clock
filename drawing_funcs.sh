@@ -36,11 +36,11 @@ _draw() {
       _remaining=$((_remaining - 1))
       set -- "$@" "-k" "$_val"
       ;;
-    --multiline)
+    --center_h)
       shift
       set -- "$@" "-m"
       ;;
-    --center_h)
+    --center_v)
       shift
       set -- "$@" "-M"
       ;;
