@@ -192,21 +192,29 @@ update_globals() {
 }
 
 draw_additional() {
-  ## Adjusted coordinates according to display resolution. This is for PW2.
+  tile_X_start=$((GRID_X_START + THIN_THICKNESS + (COLUMNS - 1) * COLUMN_WIDTH + PRIORITY_WIDTH + BOX_X_OFFSET))
+  tile_Y_start=$((GRID_Y_START + THIN_THICKNESS + BOX_Y_OFFSET + (ROWS - 1) * ROW_HEIGHT))
+  tile_box_left=$((tile_X_start - PRIORITY_WIDTH))
+  tile_box_top=$((tile_Y_start - BOX_Y_OFFSET / 2))
+  tile_box_height=$((ROW_HEIGHT - LINE_WHITESPACE))
+  tile_padding=$((tile_box_height / 10))
 
   # Draw battery
-  draw_text "$BAT%" --size 12 --top 720 --bottom 0 --left 455 --right 0 --outline
+  draw_text "$BAT%" --size 12 --top $((tile_box_top + tile_box_height * 1 / 4)) --bottom 0 --left $((tile_box_left + tile_padding)) --right 0 --outline
 
   # Draw update hour
-  draw_text "$HOUR:$MINUTE" --font "$FONT" --size 8 --top 750 --bottom 0 --left 455 --right 0 --outline
+  draw_text "$HOUR:$MINUTE" --font "$FONT" --size 8 --top $((tile_box_top + tile_box_height * 3 / 5)) --bottom 0 --left $((tile_box_left + tile_padding)) --right 0 --outline
 
   # Draw no wifi notice
   if [ "$NOWIFI" = "1" ]; then
-    draw_text "No Wifi!" --size 12 --top 10 --bottom 0 --left 10 --right 0
+    draw_text "No Wifi!" --size 12 --top $OUTER_PADDING --bottom 0 --left $OUTER_PADDING --right 0
   fi
 
   # Draw a friend
-  draw_image --path "$FRIEND_PATH" --x 510 --y 715
+  friend_height=$($CONVERT "$FRIEND_PATH" -format "%h" info: 2>/dev/null)
+  [ -n "$friend_height" ] || friend_height=0
+  echo $friend_height $tile_box_height 1>&2
+  draw_image --path "$FRIEND_PATH" --x $((tile_box_left + (COLUMN_WIDTH - LINE_WHITESPACE) / 2)) --y $((tile_box_top + (tile_box_height - friend_height) / 2))
 }
 
 draw_hourly() {
